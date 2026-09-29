@@ -324,7 +324,7 @@ def run_ffmpeg(cmd, clip_label, log_fn=print):
         return False
 
 
-def cut_clips(video_path, ko_events, output_dir="clips", log_fn=print):
+def cut_clips(video_path, ko_events, output_dir="clips", log_fn=print, logo_path=None):
     os.makedirs(output_dir, exist_ok=True)
     vertical_dir = os.path.join(output_dir, "vertical")
     original_dir = os.path.join(output_dir, "original")
@@ -342,6 +342,15 @@ def cut_clips(video_path, ko_events, output_dir="clips", log_fn=print):
     fg_height  = int(1080 * src_height / src_width)
     fg_height  = fg_height if fg_height % 2 == 0 else fg_height - 1
     fg_y       = (out_height - fg_height) // 2
+
+    use_watermark = bool(logo_path and os.path.exists(logo_path))
+    if logo_path and not use_watermark:
+        log_fn(f"⚠️  Watermark logo not found at {logo_path} — skipping.")
+    if use_watermark:
+        bar_height = fg_y
+        logo_h = min(int(bar_height * 0.4), int(out_width * 0.16))
+        logo_margin = int(out_width * 0.04)
+        logo_y = out_height - logo_h - logo_margin
 
     blur_filter = (
         f"[0:v]scale={out_width}:{out_height}:force_original_aspect_ratio=increase,"
@@ -400,6 +409,27 @@ def cut_clips(video_path, ko_events, output_dir="clips", log_fn=print):
         v_ok = run_ffmpeg(vertical_cmd, f"{clip_name}_vertical", log_fn)
         if v_ok:
             log_fn(f"    ✅  Vertical done.")
+            if use_watermark:
+                log_fn(f"    🖼️   Adding logo watermark...")
+                wm_path = os.path.join(vertical_dir, f"{clip_name}_vertical_wm.mp4")
+                wm_cmd = [
+                    "ffmpeg", "-y",
+                    "-i", vertical_path,
+                    "-i", logo_path,
+                    "-filter_complex",
+                    f"[1:v]scale=-1:{logo_h}[logo];[0:v][logo]overlay=W-w-{logo_margin}:{logo_y}[outv]",
+                    "-map", "[outv]", "-map", "0:a",
+                    "-c:v", "libx264", "-b:v", "15M", "-maxrate", "20M", "-bufsize", "30M",
+                    "-profile:v", "high", "-level:v", "4.2",
+                    "-preset", "slow", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-b:a", "384k", "-ar", "48000",
+                    "-movflags", "+faststart",
+                    wm_path,
+                ]
+                if run_ffmpeg(wm_cmd, f"{clip_name}_watermark", log_fn):
+                    os.replace(wm_path, vertical_path)
+                else:
+                    log_fn(f"    ⚠️  Watermark pass failed — keeping clip without logo.")
             thumb_path = os.path.join(vertical_dir, f"{clip_name}_thumb.jpg")
             if not os.path.exists(thumb_path):
                 run_ffmpeg([

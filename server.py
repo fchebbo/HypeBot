@@ -58,7 +58,7 @@ def browse():
 
 
 @app.route("/browse-image")
-def browse_image():
+def browse_image(): 
     ps = (
         '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; '
         'Add-Type -AssemblyName System.Windows.Forms; '
@@ -229,6 +229,8 @@ def render_text_route():
     zoom_end_mode   = data.get("zoom_end_mode", "none").strip()
     zoom_end_sec    = float(data.get("zoom_end_sec", 0.0))
     FG_ZOOM         = float(data.get("zoom_factor") or 1.5)
+    watermark       = bool(data.get("watermark", False))
+    logo_path       = os.path.join(os.path.abspath("static"), "favicon.png") if watermark else None
 
     if not clip_rel:
         return jsonify({"error": "No clip specified"}), 400
@@ -337,7 +339,7 @@ def render_text_route():
             capture("⚠️  No timestamp found for this clip — re-cut it via Manual Cut to enable zoom/extend.")
 
     try:
-        ok = render_with_text(render_source, above, below, output_path, log_fn=capture, hook=hook, hook_offset=hook_offset, normalize_audio=normalize_audio, hook_transition=hook_transition, cut_end_sec=cut_end_sec, hook_only=hook_only, fg_zoom=FG_ZOOM if zoom else 1.0, hook_above=hook_above, hook_below=hook_below)
+        ok = render_with_text(render_source, above, below, output_path, log_fn=capture, hook=hook, hook_offset=hook_offset, normalize_audio=normalize_audio, hook_transition=hook_transition, cut_end_sec=cut_end_sec, hook_only=hook_only, fg_zoom=FG_ZOOM if zoom else 1.0, hook_above=hook_above, hook_below=hook_below, logo_path=logo_path)
     finally:
         if tmp_extended and os.path.exists(tmp_extended):
             try:
@@ -794,7 +796,8 @@ def run():
     end_sec = data.get("end_sec")
     start_sec = float(start_sec) if start_sec not in (None, "") else None
     end_sec = float(end_sec) if end_sec not in (None, "") else None
-    threading.Thread(target=run_pipeline, args=(url, local_path, start_sec, end_sec), daemon=True).start()
+    watermark = bool(data.get("watermark", False))
+    threading.Thread(target=run_pipeline, args=(url, local_path, start_sec, end_sec, watermark), daemon=True).start()
     return jsonify({"status": "started"})
 
 
@@ -810,7 +813,7 @@ def logs():
     return Response(stream(), mimetype="text/event-stream")
 
 
-def run_pipeline(url, local_path='', start_sec=None, end_sec=None):
+def run_pipeline(url, local_path='', start_sec=None, end_sec=None, watermark=False):
     try:
         expected_duration_sec = None
         if local_path:
@@ -883,7 +886,8 @@ def run_pipeline(url, local_path='', start_sec=None, end_sec=None):
             log(f"__done__:{safe_title}")
             return
 
-        cut_clips(video_path, events, output_dir=clips_dir, log_fn=log)
+        logo_path = os.path.join(os.path.abspath("static"), "favicon.png") if watermark else None
+        cut_clips(video_path, events, output_dir=clips_dir, log_fn=log, logo_path=logo_path)
 
         log(f"\n✅  Done! Clips saved to: {os.path.abspath(clips_dir)}")
         log(f"__done__:{safe_title}")

@@ -739,6 +739,11 @@
       <span style="font-size:11px;color:var(--muted);">sec (skip to mid-clip when reviewing)</span>
     </div>
 
+    <div class="hook-row" style="margin: 6px 0;">
+      <input type="checkbox" id="watermarkCheck" checked>
+      <label for="watermarkCheck" style="font-size:11px;color:var(--muted);">Add SoCal Smash logo watermark to bottom bar</label>
+    </div>
+
     <div class="progress-wrap" id="progressWrap">
       <div class="progress-bar"></div>
     </div>
@@ -946,6 +951,7 @@
     const endSec   = parseTs(document.getElementById('scanEnd').value);
     if (startSec !== null) body.start_sec = startSec;
     if (endSec   !== null) body.end_sec   = endSec;
+    body.watermark = document.getElementById('watermarkCheck').checked;
     fetch('/run', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1448,6 +1454,18 @@
     normRow.appendChild(normCheck);
     normRow.appendChild(normLabel);
 
+    const watermarkRow = document.createElement('div');
+    watermarkRow.className = 'hook-row';
+    const watermarkCheck = document.createElement('input');
+    watermarkCheck.type = 'checkbox';
+    watermarkCheck.id = `watermark-${clip.name}`;
+    watermarkCheck.checked = true;
+    const watermarkLabel = document.createElement('label');
+    watermarkLabel.htmlFor = `watermark-${clip.name}`;
+    watermarkLabel.textContent = 'Add SoCal Smash logo watermark';
+    watermarkRow.appendChild(watermarkCheck);
+    watermarkRow.appendChild(watermarkLabel);
+
     const aboveInput = document.createElement('input');
     aboveInput.className = 'hook-input';
     aboveInput.placeholder = 'Full clip ABOVE text (optional)';
@@ -1492,6 +1510,7 @@
             zoom_from_original: zoomCheck.checked && zoomSourceCheck.checked,
             zoom_end_mode:   zoomCheck.checked ? zoomEndSelect.value : 'none',
             zoom_end_sec:    zoomCheck.checked ? (parseFloat(zoomEndSecInput.value) || 2) : 0,
+            watermark:       watermarkCheck.checked,
           }),
         });
         const data = await res.json();
@@ -1530,6 +1549,7 @@
     textPanel.appendChild(prependRow);
     textPanel.appendChild(cutRow);
     textPanel.appendChild(normRow);
+    textPanel.appendChild(watermarkRow);
 
     const zoomRow = document.createElement('div');
     zoomRow.className = 'hook-row';

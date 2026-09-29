@@ -186,7 +186,7 @@ def _draw_bar_text(draw, text, clip_w, bar_top, bar_bottom, max_size=120, min_si
         y += line_h + line_gap
 
 
-def render_with_text(clip_path, above_text, below_text, output_path, log_fn=print, hook=False, hook_offset=2.8, normalize_audio=False, hook_transition='none', cut_end_sec=0.0, hook_only=False, fg_zoom=1.0, hook_above=None, hook_below=None):
+def render_with_text(clip_path, above_text, below_text, output_path, log_fn=print, hook=False, hook_offset=2.8, normalize_audio=False, hook_transition='none', cut_end_sec=0.0, hook_only=False, fg_zoom=1.0, hook_above=None, hook_below=None, logo_path=None):
     cap        = cv2.VideoCapture(clip_path)
     clip_w     = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     clip_h     = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
@@ -205,6 +205,25 @@ def render_with_text(clip_path, above_text, below_text, output_path, log_fn=prin
 
     top_bar_bottom, bottom_bar_top = _bar_regions(clip_w, clip_h, fg_zoom)
 
+    def _paste_logo(canvas):
+        if not (logo_path and os.path.exists(logo_path)):
+            return
+        bar_h = clip_h - bottom_bar_top
+        if bar_h < 20:
+            return
+        try:
+            logo = Image.open(logo_path).convert('RGBA')
+            logo_h = min(int(bar_h * 0.4), int(clip_w * 0.16))
+            scale  = logo_h / logo.height
+            logo_w = int(logo.width * scale)
+            logo   = logo.resize((logo_w, logo_h), Image.LANCZOS)
+            margin = int(clip_w * 0.04)
+            logo_x = clip_w - logo_w - margin
+            logo_y = clip_h - logo_h - margin
+            canvas.paste(logo, (logo_x, logo_y), logo)
+        except Exception as e:
+            log_fn(f"⚠️  Watermark logo failed: {e}")
+
     overlay = Image.new('RGBA', (clip_w, clip_h), (0, 0, 0, 0))
     draw    = ImageDraw.Draw(overlay)
 
@@ -212,6 +231,7 @@ def render_with_text(clip_path, above_text, below_text, output_path, log_fn=prin
         _draw_bar_text(draw, above_text.upper(), clip_w, 0, top_bar_bottom)
     if below_text:
         _draw_bar_text(draw, below_text.upper(), clip_w, bottom_bar_top, clip_h)
+    _paste_logo(overlay)
 
     tmp      = tempfile.NamedTemporaryFile(suffix='.png', delete=False)
     tmp_path = tmp.name
@@ -230,6 +250,7 @@ def render_with_text(clip_path, above_text, below_text, output_path, log_fn=prin
             _draw_bar_text(hook_draw, _ha.upper(), clip_w, 0, top_bar_bottom)
         if _hb:
             _draw_bar_text(hook_draw, _hb.upper(), clip_w, bottom_bar_top, clip_h)
+        _paste_logo(hook_ov)
         htmp          = tempfile.NamedTemporaryFile(suffix='.png', delete=False)
         hook_png_path = htmp.name
         htmp.close()
