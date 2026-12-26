@@ -739,11 +739,6 @@
       <span style="font-size:11px;color:var(--muted);">sec (skip to mid-clip when reviewing)</span>
     </div>
 
-    <div class="hook-row" style="margin: 6px 0;">
-      <input type="checkbox" id="watermarkCheck" checked>
-      <label for="watermarkCheck" style="font-size:11px;color:var(--muted);">Add SoCal Smash logo watermark to bottom bar</label>
-    </div>
-
     <div class="progress-wrap" id="progressWrap">
       <div class="progress-bar"></div>
     </div>
@@ -951,7 +946,6 @@
     const endSec   = parseTs(document.getElementById('scanEnd').value);
     if (startSec !== null) body.start_sec = startSec;
     if (endSec   !== null) body.end_sec   = endSec;
-    body.watermark = document.getElementById('watermarkCheck').checked;
     fetch('/run', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

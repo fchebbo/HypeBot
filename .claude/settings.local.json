@@ -40,7 +40,30 @@
       "Bash(ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries stream=codec_name,width,height,r_frame_rate -of default=noprint_wrappers=0 \"C:/Users/chebb/AppData/Local/Temp/claude/C--Users-chebb-PycharmProjects-HypeBot/6f2502fe-0bdb-4571-8567-77d8e84d0d8c/scratchpad/v2823153434_1080p_mkv_test.mkv\")",
       "Bash(rm -f \"downloads/S Factor X3 ｜ Day 1⧸2 ｜ Ultimate Singles ft. MkLeo, Sparg0, Shuton, Tweek, Light, Gluto, Tea, Asimo, Zomba, Yaura, Sonix, + more! !costream.mp4\")",
       "Bash(mv C:/Users/chebb/AppData/Local/Temp/claude/C--Users-chebb-PycharmProjects-HypeBot/6f2502fe-0bdb-4571-8567-77d8e84d0d8c/scratchpad/v2823153434_1080p_mkv_test.mkv 'downloads/S Factor X3 ｜ Day 1⧸2 ｜ Ultimate Singles ft. MkLeo, Sparg0, Shuton, Tweek, Light, Gluto, Tea, Asimo, Zomba, Yaura, Sonix, + more! !costream.mkv')",
-      "Bash(PYTHONIOENCODING=utf-8 .venv/Scripts/python.exe -c ' *)"
+      "Bash(PYTHONIOENCODING=utf-8 .venv/Scripts/python.exe -c ' *)",
+      "Bash(ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=0 \"downloads/S Factor X3 ｜ Day 2⧸2 ｜ Ultimate Finals ft. MkLeo, Sparg0, Shuton, Tweek, Light, Gluto, Tea, Asimo, Zomba, Yaura, Sonix, + more! !costream.mp4\")",
+      "Bash(.venv/Scripts/python.exe -m yt_dlp -F \"https://www.twitch.tv/videos/2824043857\")",
+      "Bash(ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=0 \"/c/c/Users/chebb/AppData/Local/Temp/claude/C--Users-chebb-PycharmProjects-HypeBot/6f2502fe-0bdb-4571-8567-77d8e84d0d8c/scratchpad/v2824043857_repro_test.mp4\")",
+      "Bash(ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate -of default=noprint_wrappers=0 \"/c/c/Users/chebb/AppData/Local/Temp/claude/C--Users-chebb-PycharmProjects-HypeBot/6f2502fe-0bdb-4571-8567-77d8e84d0d8c/scratchpad/v2824043857_repro_test.mp4\")",
+      "Bash(ffmpeg -y -i \"C:\\\\c\\\\Users\\\\chebb\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-chebb-PycharmProjects-HypeBot\\\\6f2502fe-0bdb-4571-8567-77d8e84d0d8c\\\\scratchpad\\\\v2824043857_repro_test.mp4\" -map 0:a -map 0:v -c copy -f matroska \"C:\\\\Users\\\\chebb\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-chebb-PycharmProjects-HypeBot\\\\6f2502fe-0bdb-4571-8567-77d8e84d0d8c\\\\scratchpad\\\\v2824043857_final.mkv\")",
+      "Bash(ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,r_frame_rate -of default=noprint_wrappers=0 \"C:/Users/chebb/AppData/Local/Temp/claude/C--Users-chebb-PycharmProjects-HypeBot/6f2502fe-0bdb-4571-8567-77d8e84d0d8c/scratchpad/v2824043857_final.mkv\")",
+      "Bash(rm -rf \"/c/c/Users/chebb/AppData/Local/Temp/claude/C--Users-chebb-PycharmProjects-HypeBot/6f2502fe-0bdb-4571-8567-77d8e84d0d8c/scratchpad\")",
+      "Bash(rmdir /c/c/Users/chebb/AppData/Local/Temp/claude/C--Users-chebb-PycharmProjects-HypeBot/6f2502fe-0bdb-4571-8567-77d8e84d0d8c)",
+      "Read(//c/c//**)",
+      "Bash(grep -i \"^c$\")",
+      "Bash(cp \"C:\\\\Users\\\\chebb\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-chebb-PycharmProjects-HypeBot\\\\6f2502fe-0bdb-4571-8567-77d8e84d0d8c\\\\scratchpad\\\\scan_candidates.py\" .)",
+      "Bash(\".venv/Scripts/python.exe\" scan_candidates.py)",
+      "Bash(\".venv/Scripts/python.exe\" -c \"import pytesseract; print\\('pytesseract installed'\\)\")",
+      "Bash(where tesseract *)",
+      "Bash(\".venv/Scripts/pip.exe\" show *)",
+      "Bash(cp \"C:\\\\Users\\\\chebb\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-chebb-PycharmProjects-HypeBot\\\\6f2502fe-0bdb-4571-8567-77d8e84d0d8c\\\\scratchpad\\\\scan_anomaly_volume.py\" .)",
+      "Bash(\".venv/Scripts/python.exe\" scan_anomaly_volume.py)",
+      "Bash(git check-ignore *)",
+      "Bash(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1 \"clips/Limit Break #50 The Pre-Pre Local #ssbu #smash #ultimate/original/clip_10_68m42s_original.mp4\")",
+      "Bash(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1 \"clips/Ultimate Apex Series II  Day 12  Teams + Singles ft. MkLeo, MuteAce, Larry Lurr,/original/clip_66_207m44s_original.mp4\")",
+      "Bash(.venv/Scripts/python.exe -m pip install -U yt-dlp)",
+      "Bash(.venv/Scripts/python.exe -m yt_dlp --dump-json \"https://www.twitch.tv/powgaming/clip/ResilientLuckyWaspThunBeast-mnP6GFQSTNKJksSP\")",
+      "Bash(.venv/Scripts/python.exe *)"
     ]
   }
 }

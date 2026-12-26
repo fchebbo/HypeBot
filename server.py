@@ -796,8 +796,7 @@ def run():
     end_sec = data.get("end_sec")
     start_sec = float(start_sec) if start_sec not in (None, "") else None
     end_sec = float(end_sec) if end_sec not in (None, "") else None
-    watermark = bool(data.get("watermark", False))
-    threading.Thread(target=run_pipeline, args=(url, local_path, start_sec, end_sec, watermark), daemon=True).start()
+    threading.Thread(target=run_pipeline, args=(url, local_path, start_sec, end_sec), daemon=True).start()
     return jsonify({"status": "started"})
 
 
@@ -813,7 +812,7 @@ def logs():
     return Response(stream(), mimetype="text/event-stream")
 
 
-def run_pipeline(url, local_path='', start_sec=None, end_sec=None, watermark=False):
+def run_pipeline(url, local_path='', start_sec=None, end_sec=None):
     try:
         expected_duration_sec = None
         if local_path:
@@ -886,8 +885,7 @@ def run_pipeline(url, local_path='', start_sec=None, end_sec=None, watermark=Fal
             log(f"__done__:{safe_title}")
             return
 
-        logo_path = os.path.join(os.path.abspath("static"), "favicon.png") if watermark else None
-        cut_clips(video_path, events, output_dir=clips_dir, log_fn=log, logo_path=logo_path)
+        cut_clips(video_path, events, output_dir=clips_dir, log_fn=log)
 
         log(f"\n✅  Done! Clips saved to: {os.path.abspath(clips_dir)}")
         log(f"__done__:{safe_title}")
