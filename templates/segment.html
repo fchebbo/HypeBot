@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HypeBot — Segment</title>
+  <style>
+    :root {
+      --bg:      #0e0e0e;
+      --surface: #1a1a1a;
+      --border:  #2e2e2e;
+      --fg:      #f0f0f0;
+      --muted:   #666;
+      --accent:  #e8ff00;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--fg); font-family: 'Arial', sans-serif; font-size: 13px; padding: 32px 24px; max-width: 960px; margin: 0 auto; }
+    h1 { font-size: 18px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
+    .subtitle { font-size: 11px; color: var(--muted); letter-spacing: 0.1em; margin-bottom: 28px; }
+    .back { color: var(--muted); font-size: 11px; margin-bottom: 28px; display: block; text-decoration: none; }
+    .back:hover { color: var(--fg); }
+    .section { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 20px; margin-bottom: 16px; }
+    .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 14px; }
+    .row { display: flex; gap: 12px; margin-bottom: 12px; align-items: flex-end; }
+    .row:last-child { margin-bottom: 0; }
+    .field { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+    .field label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .field input, .field select {
+      background: var(--bg); border: 1px solid var(--border); color: var(--fg);
+      padding: 8px 10px; font-size: 13px; border-radius: 2px; width: 100%;
+      outline: none; transition: border-color 0.15s;
+    }
+    .field input:focus, .field select:focus { border-color: var(--accent); }
+    .field select option { background: var(--bg); }
+    .field.narrow { max-width: 120px; }
+
+    .preview-wrap { margin-top: 12px; display: none; }
+    .preview-wrap video { width: 100%; max-width: 560px; border-radius: 2px; border: 1px solid var(--border); display: block; }
+    .ts-display { margin-top: 6px; font-size: 11px; font-family: monospace; color: var(--accent); letter-spacing: 0.1em; }
+    .ts-hint { font-size: 10px; color: var(--muted); margin-top: 3px; }
+
+    .ts-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+    .ts-field { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 120px; }
+    .ts-field label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .ts-field input {
+      background: var(--bg); border: 1px solid var(--border); color: var(--accent);
+      padding: 8px 10px; font-size: 14px; font-family: monospace; font-weight: bold;
+      border-radius: 2px; width: 100%; outline: none; transition: border-color 0.15s;
+    }
+    .ts-field input:focus { border-color: var(--accent); }
+    .set-btn, .play-btn {
+      background: none; border: 1px solid var(--border); color: var(--fg); padding: 9px 12px;
+      font-size: 11px; cursor: pointer; border-radius: 2px; white-space: nowrap;
+    }
+    .set-btn:hover, .play-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .play-btn { background: var(--accent); color: #000; border-color: var(--accent); font-weight: bold; letter-spacing: 1px; }
+    .play-btn:hover { background: #fff; color: #000; }
+    .check { display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; padding: 9px 0; }
+    .check input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+    .result-video { width: 100%; max-width: 320px; border-radius: 2px; border: 1px solid var(--border); display: block; margin: 0 auto 20px; }
+
+    .render-btn {
+      background: var(--accent); color: #000; border: none; padding: 14px 32px;
+      font-size: 14px; font-weight: bold; letter-spacing: 3px; text-transform: uppercase;
+      cursor: pointer; border-radius: 2px; width: 100%; margin-top: 8px;
+    }
+    .render-btn:hover { background: #fff; }
+    .render-btn:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; }
+
+    .log-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 20px 0 6px; }
+    .log-box { background: #000; border: 1px solid var(--border); border-radius: 2px; padding: 12px; height: 160px; overflow-y: auto; font-size: 11px; font-family: monospace; line-height: 1.6; }
+    .log-line.error { color: #ff6b6b; }
+    .done-banner { background: #1a2e1a; border: 1px solid #2e4a2e; color: #7fff7f; padding: 12px 16px; border-radius: 2px; margin-top: 12px; display: none; font-size: 12px; }
+
+    .result-wrap { margin-top: 20px; display: none; }
+    .result-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .result-label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+    .folder-btn { background: none; border: 1px solid var(--border); color: var(--fg); padding: 6px 12px; font-size: 11px; cursor: pointer; border-radius: 2px; }
+    .folder-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .frame-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+    .frame { display: block; text-decoration: none; color: var(--muted); font-size: 10px; font-family: monospace; }
+    .frame img { width: 100%; border: 1px solid var(--border); border-radius: 2px; display: block; margin-bottom: 4px; }
+    .frame:hover img { border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <h1>Segment</h1>
+  <p class="subtitle">Trim a video in segment/&lt;folder&gt;/ → stills + a mobile 9:16 cut</p>
+  <a class="back" href="/">← Back to HypeBot</a>
+
+  <div class="section">
+    <div class="section-title">Segment</div>
+    <div class="row">
+      <div class="field">
+        <label>Folder</label>
+        <select id="folderSel" onchange="onFolderChange(null)">
+          <option value="">— select folder —</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Video</label>
+        <select id="videoSel" onchange="onVideoChange()">
+          <option value="">— select video —</option>
+        </select>
+      </div>
+      <div class="field narrow">
+        <label>Frames</label>
+        <input id="count" type="number" value="10" min="2" max="50" step="1">
+      </div>
+    </div>
+    <div class="preview-wrap" id="previewWrap">
+      <video id="preview" controls preload="metadata"></video>
+      <div class="ts-display" id="tsDisplay">0.000 s</div>
+      <div class="ts-hint">Scrub the video, then use Set Start / Set End to grab the current time</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Trim (seconds from video start)</div>
+    <div class="ts-row">
+      <div class="ts-field">
+        <label>Start</label>
+        <input id="startSec" type="number" value="0" min="0" step="0.1">
+      </div>
+      <button class="set-btn" onclick="setFromPlayer('startSec')">Set Start</button>
+      <div class="ts-field">
+        <label>End</label>
+        <input id="endSec" type="number" min="0" step="0.1" placeholder="end of video">
+      </div>
+      <button class="set-btn" onclick="setFromPlayer('endSec')">Set End</button>
+      <button class="play-btn" onclick="previewRange()">▶ PREVIEW</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Mobile version</div>
+    <div class="row">
+      <div class="field">
+        <label>Top text</label>
+        <input id="topText" type="text" value="Original Clip!">
+      </div>
+      <label class="check"><input id="zoom" type="checkbox"> Zoom (1.5×)</label>
+    </div>
+  </div>
+
+  <button class="render-btn" id="renderBtn" onclick="startSegment()">FINALIZE</button>
+
+  <div class="log-label">Log</div>
+  <div class="log-box" id="logBox"></div>
+  <div class="done-banner" id="doneBanner">✅ &nbsp; Finalized — frames + mobile version ready</div>
+
+  <div class="result-wrap" id="resultWrap">
+    <div class="result-head">
+      <div class="result-label">Mobile version</div>
+    </div>
+    <video class="result-video" id="resultVideo" controls preload="auto"></video>
+    <div class="result-head">
+      <div class="result-label">Frames — click to open full size</div>
+      <button class="folder-btn" onclick="openFolder()">Open Folder</button>
+    </div>
+    <div class="frame-grid" id="frameGrid"></div>
+  </div>
+
+  <script>
+    let evtSource = null;
+    let lastDir   = null;
+
+    const STORE_KEY = 'segment_sel';
+
+    let folderData = [];
+
+    async function loadFolders() {
+      const res   = await fetch('/segment-folders');
+      const data  = await res.json();
+      const sel   = document.getElementById('folderSel');
+      const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+      folderData  = data.folders || [];
+      folderData.forEach(f => {
+        const o = document.createElement('option');
+        o.value = f.name;
+        o.textContent = f.name;
+        if (f.name === saved.folder) o.selected = true;
+        sel.appendChild(o);
+      });
+      if (saved.folder && sel.value === saved.folder) onFolderChange(saved.video);
+    }
+
+    function onFolderChange(restoreVideo) {
+      const folder   = document.getElementById('folderSel').value;
+      const videoSel = document.getElementById('videoSel');
+      videoSel.innerHTML = '<option value="">— select video —</option>';
+      document.getElementById('previewWrap').style.display = 'none';
+      const f = folderData.find(f => f.name === folder);
+      if (f) {
+        f.videos.forEach(v => {
+          const o = document.createElement('option');
+          o.value = v;
+          o.textContent = v;
+          videoSel.appendChild(o);
+        });
+        // Most folders hold a single video — select it automatically
+        if (restoreVideo && f.videos.includes(restoreVideo)) videoSel.value = restoreVideo;
+        else if (f.videos.length === 1) videoSel.value = f.videos[0];
+      }
+      onVideoChange();
+    }
+
+    function onVideoChange() {
+      const folder = document.getElementById('folderSel').value;
+      const video  = document.getElementById('videoSel').value;
+      const wrap   = document.getElementById('previewWrap');
+      const player = document.getElementById('preview');
+      _saveSelection();
+      if (!folder || !video) { wrap.style.display = 'none'; return; }
+      player.src = `/segment-serve/${encodeURIComponent(folder)}/${encodeURIComponent(video)}`;
+      player.load();
+      wrap.style.display = 'block';
+    }
+
+    let rangeEnd = null;
+
+    function setFromPlayer(id) {
+      const t = document.getElementById('preview').currentTime;
+      document.getElementById(id).value = t.toFixed(2);
+    }
+
+    // Play only the start → end window so the trim can be checked before finalizing
+    function previewRange() {
+      const player = document.getElementById('preview');
+      const start  = parseFloat(document.getElementById('startSec').value) || 0;
+      const endVal = parseFloat(document.getElementById('endSec').value);
+      if (!player.src) { alert('Select a video first.'); return; }
+      if (!isNaN(endVal) && endVal <= start) { alert('End must be after start.'); return; }
+      rangeEnd = isNaN(endVal) ? null : endVal;
+      player.currentTime = start;
+      player.play();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const player = document.getElementById('preview');
+      player.addEventListener('timeupdate', () => {
+        document.getElementById('tsDisplay').textContent = player.currentTime.toFixed(3) + ' s';
+        if (rangeEnd !== null && player.currentTime >= rangeEnd) {
+          player.pause();
+          rangeEnd = null;
+        }
+      });
+      // Manual scrubbing cancels the preview stop point
+      player.addEventListener('seeking', () => {
+        const start = parseFloat(document.getElementById('startSec').value) || 0;
+        if (Math.abs(player.currentTime - start) > 0.05) rangeEnd = null;
+      });
+    });
+
+    function _saveSelection() {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        folder: document.getElementById('folderSel').value,
+        video:  document.getElementById('videoSel').value,
+      }));
+    }
+
+    function openFolder() {
+      if (!lastDir) return;
+      fetch('/open-folder', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: `segment/${lastDir.split('/')[0]}` }),
+      });
+    }
+
+    function showFrames(dir, frames) {
+      lastDir = dir;
+      const grid = document.getElementById('frameGrid');
+      grid.innerHTML = '';
+      const base = dir.split('/').map(encodeURIComponent).join('/');
+      frames.forEach(f => {
+        const url = `/segment-serve/${base}/${encodeURIComponent(f)}?t=${Date.now()}`;
+        const a = document.createElement('a');
+        a.className = 'frame';
+        a.href = url;
+        a.target = '_blank';
+        const img = document.createElement('img');
+        img.src = url;
+        a.appendChild(img);
+        a.appendChild(document.createTextNode(f.replace('.png', '')));
+        grid.appendChild(a);
+      });
+      document.getElementById('resultWrap').style.display = 'block';
+    }
+
+    function startSegment() {
+      const folder = document.getElementById('folderSel').value;
+      const video  = document.getElementById('videoSel').value;
+      const count   = parseInt(document.getElementById('count').value, 10);
+      const start   = parseFloat(document.getElementById('startSec').value) || 0;
+      const endVal  = parseFloat(document.getElementById('endSec').value);
+      const end     = isNaN(endVal) ? null : endVal;
+      const zoom    = document.getElementById('zoom').checked;
+      const top_text = document.getElementById('topText').value;
+
+      if (!folder || !video) { alert('Select a folder and video first.'); return; }
+      if (isNaN(count) || count < 2) { alert('Frames must be at least 2.'); return; }
+      if (end !== null && end - start < 0.5) { alert('End must be at least 0.5s after start.'); return; }
+
+      document.getElementById('renderBtn').disabled = true;
+      document.getElementById('doneBanner').style.display = 'none';
+      document.getElementById('resultWrap').style.display = 'none';
+      document.getElementById('logBox').innerHTML = '';
+
+      fetch('/run-segment', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ folder, video, count, start, end, zoom, top_text }),
+      });
+
+      if (evtSource) evtSource.close();
+      evtSource = new EventSource('/logs');
+      evtSource.onmessage = e => {
+        const msg = e.data;
+        if (msg === '__keepalive__') return;
+
+        if (msg.startsWith('__segment_done__:')) {
+          const result = JSON.parse(msg.slice('__segment_done__:'.length));
+          evtSource.close();
+          document.getElementById('renderBtn').disabled = false;
+          document.getElementById('doneBanner').style.display = 'block';
+          showFrames(result.dir, result.frames);
+          const rv = document.getElementById('resultVideo');
+          rv.src = `/segment-serve/${result.mobile.split('/').map(encodeURIComponent).join('/')}?t=${Date.now()}`;
+          rv.load();
+          return;
+        }
+        if (msg === '__segment_failed__') {
+          evtSource.close();
+          document.getElementById('renderBtn').disabled = false;
+          return;
+        }
+
+        const logBox = document.getElementById('logBox');
+        const line   = document.createElement('span');
+        line.className = 'log-line' + (msg.includes('❌') || msg.includes('⚠️') ? ' error' : '');
+        line.textContent = msg;
+        logBox.appendChild(line);
+        logBox.appendChild(document.createElement('br'));
+        logBox.scrollTop = logBox.scrollHeight;
+      };
+    }
+
+    loadFolders();
+  </script>
+</body>
+</html>

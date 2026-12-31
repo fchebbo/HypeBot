@@ -10,7 +10,7 @@ import queue
 import subprocess
 import yt_dlp
 from detector import detect_ko_events, cut_clips, cut_extended_vertical, cut_manual_clip, get_clip_duration, verify_video_integrity
-from renderer import render_with_text, render_stitch, render_replay, render_montage, render_dankify, render_fade_to_text, render_hype_reel, render_beat_sync, render_hook_slowmo
+from renderer import render_with_text, render_stitch, render_replay, render_montage, render_dankify, render_fade_to_text, render_hype_reel, render_beat_sync, render_hook_slowmo, render_segment_frames
 
 app = Flask(__name__)
 log_queue = queue.Queue()
@@ -1126,6 +1126,107 @@ def run_beat_sync():
             log("__beat_sync_failed__")
 
     threading.Thread(target=do_render, daemon=True).start()
+    return jsonify({"status": "started"})
+
+
+@app.route("/segment")
+def segment_page():
+    return render_template("segment.html")
+
+
+@app.route("/segment-folders")
+def segment_folders():
+    segment_root = os.path.abspath("segment")
+    folders = []
+    if os.path.exists(segment_root):
+        for name in sorted(os.listdir(segment_root)):
+            folder_dir = os.path.join(segment_root, name)
+            if not os.path.isdir(folder_dir):
+                continue
+            videos = sorted(f for f in os.listdir(folder_dir)
+                            if f.lower().endswith(('.mp4', '.mkv', '.mov')))
+            folders.append({"name": name, "videos": videos})
+    return jsonify({"folders": folders})
+
+
+@app.route("/segment-serve/<path:filename>")
+def serve_segment(filename):
+    resp = send_from_directory(os.path.abspath('segment'), filename)
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
+@app.route("/run-segment", methods=["POST"])
+def run_segment():
+    data      = request.get_json()
+    folder    = data.get("folder", "").strip()
+    video     = data.get("video", "").strip()
+    count     = max(2, min(50, int(data.get("count", 10))))
+    start_sec = float(data.get("start", 0.0))
+    end_sec   = data.get("end")
+    zoom      = bool(data.get("zoom", False))
+    top_text  = data.get("top_text", "Original Clip!").strip()
+    FG_ZOOM   = 1.5
+
+    if not folder or not video:
+        return jsonify({"error": "folder and video are required"}), 400
+
+    segment_root = os.path.abspath("segment")
+    folder_dir   = os.path.abspath(os.path.join(segment_root, folder))
+    video_path   = os.path.abspath(os.path.join(folder_dir, video))
+    if not video_path.startswith(segment_root + os.sep) or not os.path.isfile(video_path):
+        return jsonify({"error": "Video not found"}), 404
+
+    clip_dur = get_clip_duration(video_path) or 0.0
+    end_sec  = min(float(end_sec), clip_dur) if end_sec not in (None, "") else clip_dur
+    start_sec = max(0.0, start_sec)
+    if end_sec - start_sec < 0.5:
+        return jsonify({"error": "End must be at least 0.5s after start"}), 400
+
+    frames_dir = os.path.join(folder_dir, "frames")
+    frames_rel = f"{folder}/frames"
+    base       = os.path.splitext(video)[0]
+    mobile_name = f"{base}_mobile.mp4"
+    mobile_path = os.path.join(folder_dir, "mobile", mobile_name)
+    mobile_rel  = f"{folder}/mobile/{mobile_name}"
+
+    def do_segment():
+        # Clear the previous run so a smaller frame count doesn't leave stale stills behind
+        if os.path.isdir(frames_dir):
+            for f in os.listdir(frames_dir):
+                if f.startswith("frame_") and f.endswith(".png"):
+                    os.remove(os.path.join(frames_dir, f))
+        frames = render_segment_frames(video_path, frames_dir, count=count,
+                                       start=start_sec, end=end_sec, log_fn=log)
+        if not frames:
+            log("__segment_failed__")
+            return
+
+        log(f"📱  Building mobile version ({start_sec:.2f}s → {end_sec:.2f}s){'  [zoom]' if zoom else ''}...")
+        fg_zoom = FG_ZOOM if zoom else 1.0
+        tmp_vertical = tempfile.NamedTemporaryFile(suffix=".mp4", delete=False).name
+        try:
+            ok = cut_extended_vertical(
+                video_path, None, 0.0, tmp_vertical,
+                log_fn=log, fg_zoom=fg_zoom,
+                explicit_start=start_sec, base_duration=end_sec - start_sec,
+            )
+            if ok:
+                ok = render_with_text(tmp_vertical, top_text, None, mobile_path,
+                                      log_fn=log, fg_zoom=fg_zoom)
+        finally:
+            if os.path.exists(tmp_vertical):
+                try:
+                    os.unlink(tmp_vertical)
+                except Exception:
+                    pass
+
+        if ok:
+            log("__segment_done__:" + json.dumps({"dir": frames_rel, "frames": frames, "mobile": mobile_rel}))
+        else:
+            log("__segment_failed__")
+
+    threading.Thread(target=do_segment, daemon=True).start()
     return jsonify({"status": "started"})
 
 

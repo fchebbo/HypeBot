@@ -2214,3 +2214,41 @@ def render_hook_slowmo(clip_path, hook_offset, slowmo_factor, output_path, zoom=
                 os.unlink(f)
             except Exception:
                 pass
+
+
+def render_segment_frames(clip_path, output_dir, count=10, start=0.0, end=None, log_fn=print):
+    """Extract `count` full-res PNG stills spread evenly from `start` to `end` (defaults to the whole clip)."""
+    cap = cv2.VideoCapture(clip_path)
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    cap.release()
+    if not fps or not total_frames:
+        log_fn("❌  Could not read clip duration.")
+        return []
+
+    duration = total_frames / fps
+    # Stop one frame short of the end — seeking to exactly `duration` yields no frame
+    last_t = min(end if end is not None else duration, duration - 1.0 / fps)
+    start  = max(0.0, min(start, last_t))
+    step   = (last_t - start) / (count - 1) if count > 1 else 0.0
+
+    os.makedirs(output_dir, exist_ok=True)
+    log_fn(f"🖼️  Extracting {count} frames from {start:.2f}s to {last_t:.2f}s...")
+
+    frames = []
+    for i in range(count):
+        t        = round(start + i * step, 3)
+        out_name = f"frame_{i + 1:02d}_{t:.2f}s.png"
+        out_path = os.path.join(output_dir, out_name)
+        r = subprocess.run([
+            'ffmpeg', '-y', '-ss', str(t), '-i', clip_path,
+            '-frames:v', '1', out_path,
+        ], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=FFMPEG_TIMEOUT)
+        if r.returncode != 0 or not os.path.exists(out_path):
+            log_fn(f"❌  Frame {i + 1} @ {t:.2f}s: " + r.stderr.decode(errors='replace')[-400:])
+            return []
+        log_fn(f"  ✓ Frame {i + 1}/{count} @ {t:.2f}s")
+        frames.append(out_name)
+
+    log_fn("✅  Segment frames ready!")
+    return frames
